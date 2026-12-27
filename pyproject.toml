@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "docintel"
+version = "1.0.0"
+description = "Read Burmese, Thai, Japanese and English documents into JSON and CSV"
+requires-python = ">=3.10,<3.14"
+dynamic = ["dependencies"]
+
+[project.scripts]
+docintel = "docintel.__main__:main"
+
+[tool.setuptools]
+packages = ["docintel"]
+
+[tool.setuptools.package-data]
+docintel = ["web/*"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document reader</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path fill='%23205c56' d='M3 1h7l3 3v11H3z'/><path stroke='white' d='M5 7h6M5 9.5h6M5 12h4'/></svg>">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#e7ebea;--panel:#fbfcfc;--ink:#16211f;--soft:#55635f;--line:#cbd4d1;--accent:#205c56;--on-accent:#fff;--wash:#dfe9e6;--warn:#8f4a00;--warn-bg:#fbeeda;
+  --en:#2f5fb3;--th:#a23a6b;--ja:#8a6100;--my:#1f7a4d;
+  --font:"Segoe UI",system-ui,"Leelawadee UI","Noto Sans Thai","Yu Gothic UI","Noto Sans JP","Myanmar Text","Noto Sans Myanmar",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#111816;--panel:#19221f;--ink:#e6eeeb;--soft:#9fb0ab;--line:#33413d;--accent:#7cc7bb;--on-accent:#0c1a17;--wash:#22312d;--warn:#f0b56a;--warn-bg:#3a2a12;
+  --en:#8db4ff;--th:#f29ac3;--ja:#e6bd5c;--my:#7fd3a4}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--font)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font-size:19px;font-weight:650;margin:0 auto 0 0}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:15px}
+.opts label{display:flex;gap:7px;align-items:center}
+select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;min-height:38px;padding:7px 15px;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--ink);text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+#start{max-width:820px;margin:7vh auto 40px;padding:0 24px}
+#drop{display:block;width:100%;padding:60px 28px;border:2px dashed var(--soft);border-radius:12px;background:var(--panel);text-align:center;cursor:pointer}
+#drop.over{border-color:var(--accent);background:var(--wash)}
+#drop strong{display:block;font-size:24px;font-weight:600;margin-bottom:6px}
+#drop span,.muted{color:var(--soft)}
+#start h2{font-size:16px;font-weight:600;margin:32px 0 10px}
+#samples{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:14px}
+#samples button{padding:0 0 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;overflow:hidden;font-size:14px}
+#samples button:hover{border-color:var(--accent)}
+#samples img{display:block;width:100%;height:150px;object-fit:cover;margin-bottom:7px}
+#status{max-width:820px;margin:0 auto;padding:0 24px}
+.msg{margin-top:20px;padding:13px 17px;border-radius:8px;background:var(--wash)}
+.msg.bad{background:var(--warn-bg);color:var(--warn)}
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;padding:22px 24px;align-items:start}
+.sheet{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;border-radius:8px;border:1px solid var(--line);background:var(--panel)}
+.canvas{position:relative}
+.canvas img{display:block;width:100%}
+.canvas svg{position:absolute;inset:0;width:100%;height:100%}
+.canvas rect{fill:transparent;stroke-width:1.6;vector-effect:non-scaling-stroke;cursor:pointer}
+.canvas rect.table{stroke:#205c56;stroke-width:2.4;stroke-dasharray:7 5;pointer-events:none}
+/* The page is always white paper, so box colours stay fixed in both themes. */
+.canvas .en{stroke:#2f5fb3}.canvas .th{stroke:#a23a6b}.canvas .ja{stroke:#8a6100}.canvas .my{stroke:#1f7a4d}
+.canvas rect.on{fill:#ffcf3366;stroke-width:3}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-size:14px;background:var(--panel);position:sticky;top:0;z-index:1}
+.key{display:inline-flex;gap:6px;align-items:center}
+.key i{width:12px;height:12px;border:2px solid;border-radius:2px}
+.c-en{color:var(--en)}.c-th{color:var(--th)}.c-ja{color:var(--ja)}.c-my{color:var(--my)}
+.pager{margin-left:auto;display:flex;gap:8px;align-items:center}
+.pager .btn{min-height:32px;padding:3px 11px}
+.out{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0}
+.tabs{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:0 10px}
+.tabs button{padding:12px 13px;border:0;border-bottom:3px solid transparent;background:none;cursor:pointer;color:var(--soft)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--accent)}
+.save{margin-left:auto;display:flex;gap:8px;align-items:center;padding:6px 4px}
+.save .btn{min-height:34px;padding:4px 12px;font-size:15px}
+.pane{padding:18px}
+dl{margin:0}
+.f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:2px 16px;padding:11px 8px;border-bottom:1px solid var(--line);border-radius:4px}
+.f.link:hover,td.link:hover,.ln:hover,td.on,.ln.on,.f.on{background:var(--wash)}
+dt{color:var(--soft)}
+dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.raw{grid-column:2;font-size:14px;color:var(--soft)}
+.check{display:inline-block;margin-left:8px;padding:0 8px;border-radius:5px;background:var(--warn-bg);color:var(--warn);font-size:13px;font-weight:500}
+.scroll{overflow-x:auto;margin-bottom:24px}
+table{border-collapse:collapse;min-width:100%}
+td{border:1px solid var(--line);padding:8px 11px;white-space:pre-line}
+tr:first-child td{font-weight:600}
+.pane h3{font-size:16px;margin:0 0 9px}
+.ln{display:flex;gap:12px;width:100%;padding:5px 8px;border:0;border-radius:4px;background:none;text-align:left;cursor:pointer}
+.ln b{flex:none;width:68px;font-size:13px;font-weight:600;line-height:1.95}
+.ln span{overflow-wrap:anywhere}
+.done{display:inline-block;margin-left:8px;font-size:13px;color:var(--accent)}
+.ln.gone span[lang]{color:var(--soft)}
+.canvas rect.gone{stroke-opacity:.35;stroke-dasharray:3 4}
+.edit{margin:6px 0 10px;padding:14px;border:1px solid var(--accent);border-radius:8px}
+.strip{overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:6px;min-height:66px}
+.strip div{height:66px;background-repeat:no-repeat}
+.strip div+div{border-top:1px solid #ccc}
+.edit textarea{display:block;width:100%;margin-top:10px;padding:9px 11px;border:1px solid var(--soft);border-radius:6px;background:var(--bg);color:var(--ink);font:20px/1.75 var(--font);resize:vertical}
+.edit p{margin:8px 0 0;font-size:14px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.link{cursor:pointer}
+.fix{border:0;background:none;padding:0;margin-left:10px;color:var(--accent);font-size:14px;text-decoration:underline;cursor:pointer}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:14px}.sheet{position:static;max-height:60vh}header{padding:12px 14px}.f{grid-template-columns:1fr}.raw{grid-column:1}.save{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Document reader</h1>
+  <div class="opts">
+    <label>Language
+      <select id="language"><option value="auto">Detect</option><option value="my">Burmese</option><option value="th">Thai</option><option value="ja">Japanese</option><option value="en">English</option></select>
+    </label>
+    <label title="Uses a smaller layout model and skips LayoutLM"><input type="checkbox" id="fast"> Faster</label>
+    <label title="Uses the handwriting readers for Burmese, English and Thai. Handwritten Burmese is usually noticed without this."><input type="checkbox" id="handwriting"> Handwriting</label>
+    <button class="btn" id="again" hidden>Read another</button>
+  </div>
+</header>
+
+<section id="start">
+  <button id="drop" type="button"><strong>Drop a document here</strong><span>or click to choose a photo, scan or PDF, up to 25 MB</span></button>
+  <input type="file" id="file" accept="image/*,.pdf" hidden>
+  <div id="sampleBox" hidden><h2>Or try a sample photo</h2><div id="samples"></div></div>
+</section>
+<div id="status" role="status" aria-live="polite"></div>
+
+<main id="result" hidden>
+  <div class="sheet">
+    <div class="bar"><span id="legend"></span>
+      <span class="pager" id="pager" hidden><button class="btn" id="prev">Back</button><span id="pageNo"></span><button class="btn" id="next">Next</button></span></div>
+    <div class="canvas"><img id="page" alt="Cleaned page"><svg id="boxes" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+  </div>
+  <div class="out">
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="fields" aria-selected="true">Fields</button>
+      <button role="tab" data-tab="tables" aria-selected="false">Tables</button>
+      <button role="tab" data-tab="text" aria-selected="false">Text</button>
+      <button role="tab" data-tab="steps" aria-selected="false">Cleanup</button>
+      <span class="save"><a class="btn" id="json">JSON</a><a class="btn" id="csv">CSV</a></span>
+    </div>
+    <div class="pane" id="pane" role="tabpanel"></div>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+const LANG = {en: "English", th: "Thai", ja: "Japanese", my: "Burmese"};
+const NAMES = {document_number: "Number", date: "Date", due_date: "Due date", seller: "Seller", buyer: "Customer", tax_id: "Tax ID", phone: "Phone",
+  email: "Email", subtotal: "Subtotal", tax: "Tax", total: "Total", currency: "Currency"};
+const STEPS = {remove_specks: () => "Removed isolated specks", perspective: () => "Found the page and flattened the perspective",
+  resize: s => `Resized by ${s.factor}`, denoise: s => `Reduced noise (measured level ${s.noise_sigma})`, even_light: () => "Evened out shadows",
+  orientation: s => `Turned upright (was rotated ${s.was_rotated}°)`, deskew: s => `Straightened by ${Math.abs(s.degrees)}°`};
+const CHECK = 0.85;
+let doc = null, page = 0, tab = "fields", busy = false;
+let editing = -1, saving = false, problem = "", drafts = new Map(); // drafts: typed but not saved, by page and line
+
+function say(text, bad) { $("status").replaceChildren(...(text ? [el("div", {className: "msg" + (bad ? " bad" : ""), textContent: text})] : [])); }
+
+async function read(file) {
+  if (busy || !file) return;
+  if (file.size > 25 * 1024 * 1024) return say("This file is larger than 25 MB. Choose a smaller one.", true);
+  busy = true; $("result").hidden = true; $("start").hidden = true;
+  const t0 = Date.now();
+  const tick = () => { const s = Math.round((Date.now() - t0) / 1000);
+    say(`Reading ${file.name}… ${s} s` + (s > 20 ? ". The first document takes longer because the models are loading." : "")); };
+  tick(); const timer = setInterval(tick, 1000);
+  try {
+    const f = new FormData();
+    f.append("file", file, file.name); f.append("language", $("language").value);
+    f.append("fast", $("fast").checked); f.append("handwriting", $("handwriting").checked);
+    const r = await fetch("/api/documents", {method: "POST", body: f});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "The document could not be read.");
+    doc = j; page = 0; editing = -1; problem = ""; drafts = new Map(); tab = Object.keys(doc.fields).length ? "fields" : "text";
+    clearInterval(timer);
+    const kept = doc.pages.flatMap(p => p.lines).filter(l => l.corrected).length;
+    say(kept ? `You have corrected this document before. ${kept === 1 ? "1 correction was" : kept + " corrections were"} put back.` : ""); $("result").hidden = false; $("again").hidden = false; show();
+  } catch (e) {
+    clearInterval(timer);
+    say(e instanceof TypeError ? "The reader is not responding. Check that it is still running, then try again." : e.message, true);
+    $("start").hidden = false;
+  } finally { busy = false; $("file").value = ""; }
+}
+
+function show() {
+  const p = doc.pages[page];
+  $("page").src = `/api/documents/${doc.id}/pages/${page + 1}.jpg`;
+  $("json").href = `/api/documents/${doc.id}/export/json`; $("csv").href = `/api/documents/${doc.id}/export/csv`;
+  const svg = $("boxes"); svg.setAttribute("viewBox", `0 0 ${p.width} ${p.height}`); svg.replaceChildren();
+  const rect = (b, cls, i) => { const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("x", b[0]); r.setAttribute("y", b[1]); r.setAttribute("width", b[2] - b[0]); r.setAttribute("height", b[3] - b[1]);
+    r.setAttribute("class", cls);
+    if (i !== undefined) { r.dataset.i = i; r.onmouseenter = () => mark(i); r.onmouseleave = () => mark(-1);
+      r.onclick = () => edit(i); }
+    svg.append(r); };
+  p.tables.forEach(t => rect(t.box, "table"));
+  p.lines.forEach((l, i) => rect(l.box, l.language, i));
+  const used = [...new Set(p.lines.map(l => l.language))].filter(k => LANG[k]);
+  $("legend").replaceChildren(...used.map(k => el("span", {className: `key c-${k}`, style: "margin-right:14px"}, el("i"), LANG[k])));
+  $("pager").hidden = doc.pages.length < 2; $("pageNo").textContent = `${page + 1} of ${doc.pages.length}`;
+  $("prev").disabled = !page; $("next").disabled = page === doc.pages.length - 1;
+  draw();
+}
+
+function mark(i) { if (i < 0) i = editing; document.querySelectorAll("[data-i]").forEach(n => n.classList.toggle("on", +n.dataset.i === i)); }
+function lineAt(b, on = page) { // the line whose centre is inside a box
+  return b ? doc.pages[on].lines.findIndex(l => { const x = (l.box[0] + l.box[2]) / 2, y = (l.box[1] + l.box[3]) / 2; return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3]; }) : -1; }
+function link(node, i) { if (i >= 0) { node.dataset.i = i; node.onmouseenter = () => mark(i); node.onmouseleave = () => mark(-1); } return node; }
+const tag = l => l.corrected ? [el("span", {className: "done", textContent: !l.text ? "Removed" : l.text === l.read_as ? "Checked" : "Corrected"})] : null;
+const key = i => `${page}/${i}`;
+
+function edit(i, onPage = page) {
+  if (saving || i < 0) return;
+  if (onPage !== page) { page = onPage; editing = -1; show(); }
+  tab = "text"; editing = i; problem = ""; draw();
+  const box = $("typed"); box.focus({preventScroll: true}); box.setSelectionRange(box.value.length, box.value.length);
+  box.closest(".edit").scrollIntoView({block: "center"});
+}
+function close() { const i = editing; editing = -1; problem = ""; draw(); document.querySelector(`.ln[data-i="${i}"]`)?.focus(); }
+
+async function send(method, text) {
+  if (saving) return;
+  const i = editing, k = key(i); saving = true; problem = "";
+  document.querySelectorAll(".edit button").forEach(b => b.disabled = true); $("typed").readOnly = true;
+  try {
+    const r = await fetch(`/api/documents/${doc.id}/pages/${page + 1}/lines/${i}`,
+      method === "PUT" ? {method, headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})} : {method});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "This correction could not be saved.");
+    doc = j; drafts.delete(k); saving = false;
+    const lines = doc.pages[page].lines, next = method === "PUT" ? lines.findIndex((l, n) => n > i && !l.corrected) : i;
+    if (next >= 0) edit(next); else close();
+  } catch (e) {
+    saving = false; drafts.set(k, $("typed").value);
+    problem = e instanceof TypeError ? "The reader is not responding, so this was not saved. Your text is still here." : e.message;
+    draw(); $("typed").focus();
+  }
+}
+
+// The line's picture at a readable size, wrapped over as many rows as it needs. Rows overlap so no letter is lost at an edge.
+function strip(src) {
+  const box = el("div", {className: "strip"}), img = new Image(), H = 66, LAP = 36;
+  box.setAttribute("role", "img"); box.setAttribute("aria-label", "This line on the photo");
+  const lay = () => {
+    const w = box.clientWidth, full = img.naturalWidth * H / img.naturalHeight;
+    if (!w || !full) return;
+    const rows = full <= w ? 1 : Math.ceil((full - LAP) / Math.max(w - LAP, 40));
+    box.replaceChildren(...Array.from({length: rows}, (_, n) => { const d = el("div");
+      d.style.background = `url("${src}") no-repeat ${-Math.min(n * (w - LAP), Math.max(0, full - w))}px 0 / ${full}px ${H}px`; return d; })); };
+  img.onload = () => { lay(); new ResizeObserver(lay).observe(box); };
+  img.src = src;
+  return box;
+}
+
+function editor(l, i) {
+  const read = l.corrected ? l.read_as : l.text;
+  const typed = el("textarea", {id: "typed", rows: 2, lang: l.language, spellcheck: false, maxLength: 2000, value: drafts.get(key(i)) ?? (l.text || read)});
+  typed.setAttribute("aria-label", "Correct text for this line");
+  typed.oninput = () => drafts.set(key(i), typed.value);
+  const save = () => typed.value.trim() ? send("PUT", typed.value) : (problem = "Type the text, or choose Remove line if there is nothing to read here.", draw(), $("typed").focus());
+  typed.onkeydown = e => {
+    if (e.isComposing) return;
+    if (e.key === "Enter") { e.preventDefault(); save(); }
+    if (e.key === "Escape") { drafts.delete(key(i)); close(); } };
+  const n = el("div", {className: "edit"},
+    strip(`/api/documents/${doc.id}/pages/${page + 1}/lines/${i}.png`), typed);
+  if (l.corrected && l.read_as !== l.text) n.append(el("p", {className: "muted"}, "The reader saw: ", el("span", {lang: l.language, textContent: l.read_as})));
+  if (problem) n.append(el("p", {className: "msg bad", role: "alert", textContent: problem}));
+  n.append(el("div", {className: "acts"},
+    el("button", {className: "btn main", textContent: "Save and next", onclick: save}),
+    el("button", {className: "btn", textContent: "Remove line", title: "For marks that are not text", onclick: () => send("PUT", "")}),
+    ...(l.corrected ? [el("button", {className: "btn", textContent: "Undo correction", onclick: () => send("DELETE")})] : []),
+    el("button", {className: "btn", textContent: "Cancel", onclick: () => { drafts.delete(key(i)); close(); }})));
+  return n;
+}
+const byHand = l => l.engine === "Surya Burmese";
+const check = c => c < CHECK ? [el("span", {className: "check", textContent: "Please check"})] : [];
+
+function draw() {
+  document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  const p = doc.pages[page], out = [];
+  if (tab === "fields") {
+    const rows = Object.entries(doc.fields).map(([k, f]) => {
+      const v = typeof f.value === "number" ? f.value.toLocaleString("en", {minimumFractionDigits: f.value % 1 ? 2 : 0}) : f.value ?? "Could not be read";
+      const row = el("div", {className: "f link"}, el("dt", {textContent: NAMES[k] || k}), el("dd", {}, v, ...check(f.confidence)));
+      const at = f.page ? lineAt(f.box, f.page - 1) : -1;
+      if (at >= 0) row.children[1].append(el("button", {className: "fix", textContent: "Correct", ariaLabel: `Correct ${NAMES[k] || k}`, onclick: () => edit(at, f.page - 1)}));
+      if (String(f.value) !== f.text) row.append(el("dd", {className: "raw", textContent: `Read as: ${f.text}`, style: "font-weight:400"}));
+      return link(row, f.page === page + 1 ? at : -1); });
+    out.push(rows.length ? el("dl", {}, ...rows) : el("p", {className: "muted", textContent: "No labelled fields such as a number, date or total were found. The Text tab has everything that was read."}));
+  } else if (tab === "tables") {
+    p.tables.forEach((t, n) => {
+      const trs = Array.from({length: t.rows}, () => el("tr"));
+      t.cells.forEach(c => { const at = lineAt(c.box), td = el("td", {textContent: c.text, rowSpan: c.rowspan, colSpan: c.colspan});
+        if (at >= 0) { td.className = "link"; td.title = "Click to correct"; td.onclick = () => edit(at); }
+        trs[c.row].append(link(td, at)); });
+      out.push(el("h3", {textContent: `Table ${n + 1}`}), el("div", {className: "scroll"}, el("table", {}, ...trs))); });
+    if (!out.length) out.push(el("p", {className: "muted", textContent: "No tables on this page."}));
+  } else if (tab === "text") {
+    if (p.lines.some(byHand)) out.push(el("p", {className: "muted", textContent: "This page looks handwritten. Handwriting is read with more mistakes than print, so compare it with the picture."}));
+    if (p.lines.length) out.push(el("p", {className: "muted", textContent: `${p.lines.filter(l => l.corrected).length} of ${p.lines.length} lines checked. Click a line to correct it. Each one is saved with its picture on this computer.`}));
+    p.lines.forEach((l, i) => {
+      if (i === editing) return out.push(editor(l, i));
+      const b = el("button", {className: "ln" + (l.text ? "" : " gone"), onclick: () => edit(i)}, el("b", {className: `c-${l.language}`, textContent: LANG[l.language] || ""}), el("span", {lang: l.language}, l.text || l.read_as || "",
+        ...(drafts.has(key(i)) ? [el("span", {className: "check", textContent: "Not saved"})] : tag(l) || (byHand(l) ? [] : check(l.confidence)))));
+      b.onfocus = () => mark(i); out.push(link(b, i)); });
+    if (!out.length) out.push(el("p", {className: "muted", textContent: "No text was found on this page."}));
+  } else {
+    out.push(p.preprocessing.length ? el("ul", {}, ...p.preprocessing.map(s => el("li", {textContent: STEPS[s.step] ? STEPS[s.step](s) : s.step})))
+      : el("p", {className: "muted", textContent: "This page was already clean, so nothing was changed."}),
+      el("p", {className: "muted", textContent: `Read in ${doc.seconds.total.toFixed(1)} s.`}));
+  }
+  $("pane").replaceChildren(...out);
+  document.querySelectorAll("#boxes [data-i]").forEach(n => n.classList.toggle("gone", !p.lines[n.dataset.i].text));
+  mark(tab === "text" ? editing : -1);
+}
+
+$("drop").onclick = () => $("file").click();
+$("file").onchange = e => read(e.target.files[0]);
+$("again").onclick = () => { $("result").hidden = true; $("again").hidden = true; $("start").hidden = false; say(""); };
+$("prev").onclick = () => { page--; editing = -1; show(); };
+$("next").onclick = () => { page++; editing = -1; show(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { if (saving) return; tab = b.dataset.tab; editing = -1; draw(); });
+addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("over"); });
+addEventListener("dragleave", () => $("drop").classList.remove("over"));
+addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); read(e.dataTransfer.files[0]); });
+addEventListener("paste", e => { const f = [...e.clipboardData.files][0]; if (f) read(f); });
+
+fetch("/api/samples").then(r => r.json()).then(names => {
+  const label = n => { const [l, k] = n.replace("_photo.jpg", "").split("_"); return `${LANG[l] || "Mixed"} ${k}`; };
+  $("samples").append(...names.map(n => el("button", {type: "button", onclick: async () => {
+    try { const b = await (await fetch(`/api/samples/${n}`)).blob(); read(new File([b], n, {type: "image/jpeg"})); }
+    catch { say("The sample could not be loaded. Check that the reader is still running.", true); } }},
+    el("img", {src: `/api/samples/${n}`, alt: "", loading: "lazy"}), label(n))));
+  $("sampleBox").hidden = !names.length;
+}).catch(() => {});
+</script>
+</body>
+</html>

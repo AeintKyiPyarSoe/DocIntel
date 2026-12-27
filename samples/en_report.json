@@ -1,0 +1,289 @@
+{
+ "lines": [
+  {
+   "text": "Quarterly Library Report",
+   "box": [
+    105,
+    116,
+    683.515625,
+    183
+   ],
+   "lang": "en",
+   "role": "title"
+  },
+  {
+   "text": "This report covers visits, loans and new members between January and March. The",
+   "box": [
+    105,
+    209,
+    1084.890625,
+    245
+   ],
+   "lang": "en",
+   "role": "text"
+  },
+  {
+   "text": "reading room was closed for repairs during the second week of February.",
+   "box": [
+    105,
+    256.25,
+    973.890625,
+    292.25
+   ],
+   "lang": "en",
+   "role": "text"
+  },
+  {
+   "text": "Loans rose in every month of the quarter, and most new members joined after the",
+   "box": [
+    105,
+    329.5,
+    1080.765625,
+    365.5
+   ],
+   "lang": "en",
+   "role": "text"
+  },
+  {
+   "text": "school visits in March.",
+   "box": [
+    105,
+    376.75,
+    365.453125,
+    412.75
+   ],
+   "lang": "en",
+   "role": "text"
+  },
+  {
+   "text": "Month",
+   "box": [
+    121,
+    459,
+    203.3125,
+    495
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "Visits",
+   "box": [
+    378.34375,
+    459,
+    442.8125,
+    495
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "Loans",
+   "box": [
+    652.1875,
+    459,
+    722.6875,
+    495
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "New members",
+   "box": [
+    941.5,
+    459,
+    1119,
+    495
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "January",
+   "box": [
+    121,
+    526.25,
+    211.125,
+    562.25
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "1,204",
+   "box": [
+    378.34375,
+    526.25,
+    442.421875,
+    562.25
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "863",
+   "box": [
+    679.015625,
+    526.25,
+    722.6875,
+    562.25
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "41",
+   "box": [
+    1089.890625,
+    526.25,
+    1119,
+    562.25
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "February",
+   "box": [
+    121,
+    591.5,
+    225.046875,
+    627.5
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "987",
+   "box": [
+    378.34375,
+    591.5,
+    422.015625,
+    627.5
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "902",
+   "box": [
+    679.015625,
+    591.5,
+    722.6875,
+    627.5
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "38",
+   "box": [
+    1089.890625,
+    591.5,
+    1119,
+    627.5
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "March",
+   "box": [
+    121,
+    656.75,
+    196.125,
+    692.75
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "1,515",
+   "box": [
+    378.34375,
+    656.75,
+    442.421875,
+    692.75
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "1,120",
+   "box": [
+    658.609375,
+    656.75,
+    722.6875,
+    692.75
+   ],
+   "lang": "en",
+   "role": "cell"
+  },
+  {
+   "text": "96",
+   "box": [
+    1089.890625,
+    656.75,
+    1119,
+    692.75
+   ],
+   "lang": "en",
+   "role": "cell"
+  }
+ ],
+ "table": [
+  105,
+  445,
+  1135,
+  708
+ ],
+ "id": "en_report",
+ "lang": "en",
+ "title": "Quarterly Library Report",
+ "fields": {},
+ "cells": [
+  [
+   "Month",
+   "Visits",
+   "Loans",
+   "New members"
+  ],
+  [
+   "January",
+   "1,204",
+   "863",
+   "41"
+  ],
+  [
+   "February",
+   "987",
+   "902",
+   "38"
+  ],
+  [
+   "March",
+   "1,515",
+   "1,120",
+   "96"
+  ]
+ ],
+ "ruled": false,
+ "photo_homography": [
+  [
+   0.838330838149726,
+   -0.07591934561428372,
+   287.3990783691406
+  ],
+  [
+   -0.040188602006394306,
+   0.8415074522709022,
+   216.90074157714844
+  ],
+  [
+   -4.7648255449264255e-05,
+   -8.941724559297123e-05,
+   1.0
+  ]
+ ]
+}
