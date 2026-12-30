@@ -1,31 +1,74 @@
-# Multilingual document intelligence
+# DocIntel
 
 Reads photos, scans and PDFs in **Burmese, Thai, Japanese and English**, also mixed on one page, and saves the text, tables and
-key fields as JSON or CSV. Everything runs on your own computer, on the CPU. No document leaves it.
+key fields as JSON or CSV. Everything runs on your own computer, without a graphics card. No document leaves it.
+
+- **Four languages on one page**, detected line by line
+- **Photos as well as scans**: perspective, shadows, noise and tilt are corrected first
+- **Tables** with or without drawn lines, including merged cells
+- **Fields** such as invoice number, dates, customer and total, with local dates and digits turned into plain values
+- **Burmese handwriting**, noticed automatically
+- **A web app** where you can check and correct every line
+
+![The start page of the web app, with sample documents in all four languages](docs/start-page.png)
+
+[Set up](#set-up) · [Use](#use) · [Output](#output) · [How it works](#how-it-works) · [Accuracy](#accuracy) · [Limits](#limits) · [Licence](#licence)
 
 ## Set up
 
-Built and tested with Python 3.12 on Windows. Needs about 3 GB for packages and 2.3 GB for models.
+You need Python 3.11, 3.12 or 3.13, about 3 GB for packages and 2.3 GB for models. The internet is only needed for this step.
+
+DocIntel was built and tested with Python 3.12 on Windows. The packages also exist for Linux and for Macs with Apple silicon
+(macOS 14 or later), but reading documents there has not been tested. Intel Macs are not supported.
+
+**Windows**
 
 ```powershell
+git clone https://github.com/AeintKyiPyarSoe/DocIntel.git
+cd DocIntel
 python -m venv .venv
-.venv\Scripts\pip install -r requirements.txt -e .
-.venv\Scripts\python scripts\download_models.py
+.venv\Scripts\activate
+pip install -r requirements.txt -e .
+python scripts\download_models.py
 ```
+
+If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope Process RemoteSigned` first. It applies to that window only.
+
+**Linux and macOS**
+
+```bash
+git clone https://github.com/AeintKyiPyarSoe/DocIntel.git
+cd DocIntel
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt -e .
+python scripts/download_models.py
+```
+
+For handwritten Burmese on Linux or macOS, also install [llama.cpp](https://github.com/ggml-org/llama.cpp) so that `llama-server` is on
+your PATH. On Windows the download script does this for you. Everything else works without it.
+
+Keep the `-e` in the install command: the models, samples and results live in the project folder.
 
 ## Use
 
-Web page, at http://127.0.0.1:8765:
+Activate the environment first, as above.
 
-```powershell
-.venv\Scripts\docintel serve
+### Web app
+
+```
+docintel serve
 ```
 
-Command line. Results go to `output\` unless you add `-o folder`:
+Then open http://127.0.0.1:8765. Drop in a file, paste a picture or try one of the samples. `--port` picks another port.
 
-```powershell
-.venv\Scripts\docintel read samples\my_invoice_photo.jpg
+### Command line
+
 ```
+docintel read samples/my_invoice_photo.jpg
+```
+
+You can give several files at once. Results go to `output/` unless you add `-o folder`.
 
 | Option | What it does |
 |---|---|
@@ -35,7 +78,7 @@ Command line. Results go to `output\` unless you add `-o folder`:
 | `--handwriting` | Use the handwriting readers (slow). Handwritten Burmese is usually noticed without it |
 | `--no-clean` | Skip the image corrections |
 
-From Python:
+### Python
 
 ```python
 from docintel.pipeline import process_file
@@ -43,6 +86,40 @@ doc = process_file("samples/th_invoice_photo.jpg")
 doc.fields["total"].value        # 3798.5
 doc.pages[0].tables[0].grid()    # rows of text
 ```
+
+### Files it accepts
+
+PDF, PNG, JPEG, WebP, BMP and TIFF. The limits are 20 pages for a PDF and, in the web app, 25 MB for a file. HEIC photos from an iPhone need to be
+saved as JPEG first.
+
+### Folders
+
+Set these environment variables to keep files somewhere else:
+
+- `DOCINTEL_MODELS`: the models, by default `models/`
+- `DOCINTEL_OUTPUT`: results from the command line, by default `output/`
+- `DOCINTEL_CORRECTIONS`: your corrections, by default `corrections/`
+
+## Output
+
+The JSON file holds the fields, then each page with its text, regions, tables and lines. This is the shape for `samples/my_invoice_scan.png`,
+shortened. The confidence and box numbers are only examples:
+
+```json
+{
+  "file": "my_invoice_scan.png",
+  "fields": {
+    "date": {"value": "2026-03-15", "text": "၁၅-၃-၂၀၂၆", "confidence": 0.98, "source": "labels", "box": [431, 336, 557, 386], "page": 1},
+    "total": {"value": 49000.0, "text": "၄၉,၀၀၀ ကျပ်", "confidence": 0.97, "source": "labels", "box": [987, 841, 1135, 891], "page": 1}
+  },
+  "pages": [{"page": 1, "language": "my", "text": "…", "regions": [], "tables": [], "lines": []}]
+}
+```
+
+CSV gives `fields.csv`, `lines.csv` and one file for each table. They open correctly in Excel.
+
+The fields it looks for are `document_number`, `date`, `due_date`, `seller`, `buyer`, `tax_id`, `phone`, `email`, `subtotal`, `tax`,
+`total` and `currency` (THB, JPY, MMK, USD, EUR, GBP or SGD). A `value` of `null` means that the label was found but its value could not be read.
 
 ## Correcting the text
 
@@ -116,8 +193,8 @@ more than 0.8 confidence, because the model claims 0.95 even for lines with mist
 
 Run it yourself:
 
-```powershell
-.venv\Scripts\python scripts\evaluate.py
+```
+python scripts/evaluate.py
 ```
 
 **Read these numbers with care.** The samples are generated pages with clear fonts, and the "photos" are simulated. The label dictionary
@@ -129,7 +206,6 @@ documents before relying on it, and check amounts: a wrong digit can still come 
 - Not tested on real handwriting in Thai. There is no handwriting reader for Japanese.
 - Handwritten Burmese needs checking: roughly 1 character in 5 can be wrong for an average writer. Fractions, small side notes, sideways
   text and handwriting inside ruled tables still go to the print reader and are mostly wrong.
-- The Surya weights are free for research, personal use and small companies only. Read their licence before commercial use.
 - Fields suit invoices, receipts and similar forms. Add labels in `LABELS` in `docintel/fields.py`.
 - Burmese text must be modern Unicode print. Old Zawgyi-font documents have not been tested.
 - A line that was not found at all cannot be added in the app; only lines with a box can be corrected.
@@ -137,13 +213,34 @@ documents before relying on it, and check amounts: a wrong digit can still come 
 - Dates such as `03/04/2026` are read as day first.
 - The web app has no login. It listens on this computer only, so do not expose it to a network as it is.
 
-## Tests
+## Development
 
-```powershell
-.venv\Scripts\python -m pytest
+```
+python -m pytest
 ```
 
-## Licences
+The tests take a few seconds and need no models. After changing how pages are read, also run `scripts/evaluate.py`, which does need them.
 
-Models keep their own licences: PaddleOCR, PG-OCR Burmese, solstone and Thai-TrOCR are Apache-2.0, LayoutLM document QA is MIT. Check the TrOCR model
-page before commercial use. The sample documents are invented.
+`scripts/make_samples.py` draws the sample documents again. It needs Edge or Chrome, and was written for the fonts that come with Windows.
+
+Bug reports and pull requests are welcome. Useful places to start are new field labels, and results on real documents.
+**Please do not attach private documents to an issue.** Use a sample or an invented page that shows the same problem.
+
+## Licence
+
+The code and the sample documents are under the [MIT licence](LICENSE). The sample documents, with their names and numbers, are invented.
+
+The models are not part of this repository. `scripts/download_models.py` fetches them from their authors, and each keeps its own licence:
+
+| Model | Used for | Licence |
+|---|---|---|
+| [PaddleOCR models](https://huggingface.co/PaddlePaddle) | Layout, finding text, English, Japanese, Thai | Apache-2.0 |
+| [PG-OCR Burmese](https://huggingface.co/loay/pg-ocr-burmese-v1) | Printed Burmese | Apache-2.0 |
+| [solstone](https://huggingface.co/solpbc/solstone-ocr-burmese) | Checking Burmese numbers | Apache-2.0 |
+| [Thai-TrOCR](https://huggingface.co/openthaigpt/thai-trocr) | Handwritten Thai | Apache-2.0 |
+| [LayoutLM document QA](https://huggingface.co/impira/layoutlm-document-qa) | Fields on English pages | MIT |
+| [TrOCR small](https://huggingface.co/microsoft/trocr-small-handwritten) | Handwritten English | None stated on the model page |
+| [Surya Burmese](https://huggingface.co/pndaza/surya-ocr-burmese-8bit-GGUF) | Handwritten Burmese | Modified OpenRAIL-M, **limits commercial use** |
+
+**Before commercial use**, read the last two. The Surya weights are free for research, personal use and small startups only; wider commercial use
+needs a licence from Datalab. To leave them out, delete `models/burmese/surya` and `models/trocr-en`. DocIntel then reads with the other models.

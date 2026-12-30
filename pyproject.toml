@@ -6,8 +6,17 @@ build-backend = "setuptools.build_meta"
 name = "docintel"
 version = "1.0.0"
 description = "Read Burmese, Thai, Japanese and English documents into JSON and CSV"
-requires-python = ">=3.10,<3.14"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Aeint Kyi Pyar Soe" }]
+keywords = ["ocr", "burmese", "myanmar", "thai", "japanese", "handwriting", "invoice", "document-ai"]
 dynamic = ["dependencies"]
+
+[project.urls]
+Homepage = "https://github.com/AeintKyiPyarSoe/DocIntel"
+Issues = "https://github.com/AeintKyiPyarSoe/DocIntel/issues"
 
 [project.scripts]
 docintel = "docintel.__main__:main"
