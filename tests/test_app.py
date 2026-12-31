@@ -120,6 +120,14 @@ def test_bad_files(data, name):
         pipeline.load_pages(data, name, Settings())
 
 
+def test_currency_comes_from_the_same_page_as_the_total():
+    def page(number, total):
+        lines = [Line("Total", .95, "en", "x", (0, 0, 90, 30)), Line(total, .95, "en", "x", (200, 0, 290, 30))]
+        return pipeline.Page(number, np.zeros((9, 9, 3), np.uint8), "en", [], [], [], lines, "")
+    found = pipeline.collect_fields([page(1, "USD 198.00"), page(2, "22,440円")])
+    assert (found["total"].value, found["currency"].value, found["currency"].page) == (22440.0, "JPY", 2)
+
+
 def picture(img, kind, **kw):
     buf = io.BytesIO()
     img.save(buf, kind, **kw)

@@ -10,6 +10,7 @@ Fixed:
 - If another program uses the port, the Windows app takes the next free one. Its window used to close at once.
 - `bill.jpg` and `bill.pdf` read together no longer overwrite each other's results, and one unreadable file no longer stops the rest.
 - Thai short years such as `15/3/69`, amounts such as `1.234,50`, and Singapore dollars are understood.
+- In a file with several totals, the currency comes from the same page as the total.
 - Long documents no longer pile up in memory, and very large pictures are refused instead of filling it.
 
 Safer:

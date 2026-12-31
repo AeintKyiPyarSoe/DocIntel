@@ -252,6 +252,7 @@ documents before relying on it, and check amounts: a wrong digit can still come 
 - Not tested on real handwriting in Thai. There is no handwriting reader for Japanese.
 - Handwritten Burmese needs checking: roughly 1 character in 5 can be wrong for an average writer. Fractions, small side notes, sideways
   text and handwriting inside ruled tables still go to the print reader and are mostly wrong.
+- One file is treated as one document. Put separate invoices in separate files, or their fields are mixed.
 - Fields suit invoices, receipts and similar forms. Add labels in `LABELS` in `docintel/fields.py`.
 - Burmese text must be modern Unicode print. Old Zawgyi-font documents have not been tested.
 - A line that was not found at all cannot be added in the app; only lines with a box can be corrected.

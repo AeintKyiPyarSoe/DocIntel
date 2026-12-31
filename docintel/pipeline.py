@@ -278,6 +278,8 @@ def collect_fields(pages: list[Page], use_layoutlm: bool = False) -> dict[str, F
             f.page = p.number
             if k not in found or (k in ("total", "subtotal", "tax") and f.confidence > 0.6):
                 found[k] = f
+        if "currency" in got and found.get("total") is got.get("total", 0):       # the currency belongs to the total that was kept
+            found["currency"] = got["currency"]
     return found
 
 

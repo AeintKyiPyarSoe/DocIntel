@@ -25,6 +25,7 @@ os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
 os.environ.setdefault("GLOG_minloglevel", "2")                      # messages for developers of Paddle
 warnings.filterwarnings("ignore", message="No ccache found")
+warnings.filterwarnings("ignore", message="Image size")             # pipeline.py has its own limit
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 LANGUAGES = {"en": "English", "th": "Thai", "ja": "Japanese", "my": "Burmese"}
