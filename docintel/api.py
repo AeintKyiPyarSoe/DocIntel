@@ -6,10 +6,10 @@ import uuid
 from collections import OrderedDict
 from dataclasses import replace
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import cv2
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
@@ -19,15 +19,26 @@ from .export import to_csv_zip, to_json
 from .pipeline import Document, DocumentError, process
 
 MAX_BYTES = 25 * 1024 * 1024
-KEEP = 10
+KEEP, KEEP_PAGES = 10, 40                 # a page takes about 15 MB of memory
+LOCAL = {"127.0.0.1", "localhost", "::1"}
 WEB = Path(__file__).with_name("web")
 SAMPLES = ROOT / "samples"
 log = logging.getLogger("docintel")
 
-app = FastAPI(title="Document Intelligence", version="1.0")
+app = FastAPI(title="Document Intelligence", docs_url=None, redoc_url=None, openapi_url=None)       # its help pages load scripts from the internet
+local_only = True                         # `serve --host` with another address turns this off
 _docs: OrderedDict[str, Document] = OrderedDict()
 _lock = threading.Lock()
 _editing = threading.Lock()
+
+
+@app.middleware("http")
+async def own_page_only(request: Request, call_next):
+    """Other websites open in the same browser can send requests to this computer. Answer only DocIntel's own page."""
+    host, origin = request.headers.get("host", ""), request.headers.get("origin")
+    if (local_only and urlsplit(f"//{host}").hostname not in LOCAL) or (origin and urlsplit(origin).netloc != host):
+        return JSONResponse({"detail": "This address is not allowed."}, 403)
+    return await call_next(request)
 
 
 class Correction(BaseModel):
@@ -77,7 +88,7 @@ def read_document(file: UploadFile = File(...), language: str = Form("auto"), fa
     doc_id = uuid.uuid4().hex
     with _lock:
         _docs[doc_id] = doc
-        while len(_docs) > KEEP:
+        while len(_docs) > KEEP or (len(_docs) > 1 and sum(len(d.pages) for d in _docs.values()) > KEEP_PAGES):
             _docs.popitem(last=False)
     return JSONResponse({"id": doc_id, **doc.to_dict()})
 

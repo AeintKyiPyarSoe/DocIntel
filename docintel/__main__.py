@@ -30,6 +30,18 @@ def _is_docintel(url: str) -> bool:
         return False
 
 
+def port_is_free(host: str, port: int) -> bool:
+    import socket
+    with socket.socket(socket.AF_INET6 if ":" in host else socket.AF_INET) as s:
+        if sys.platform != "win32":                 # there, a port that was closed a moment ago still counts as taken
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind((host, port))
+            return True
+        except OSError:
+            return False
+
+
 def open_when_ready(url: str) -> None:
     import time
     import webbrowser
@@ -67,18 +79,31 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "serve":
         import threading
         import uvicorn
-        url = f"http://{a.host}:{a.port}"
-        if a.open and _is_docintel(url):            # started twice: show the one that is already running
-            open_when_ready(url)
-            return 0
+        port = a.port
+        while not port_is_free(a.host, port):
+            if a.open and _is_docintel(f"http://{a.host}:{port}"):       # started twice: show the one that is already running
+                open_when_ready(f"http://{a.host}:{port}")
+                return 0
+            if not a.open or port >= a.port + 9:
+                print(f"Port {port} is used by another program. Choose another one, for example: docintel serve --port {port + 1}", file=sys.stderr)
+                return 1
+            port += 1
+        url = f"http://{a.host}:{port}"
         if not ensure_models():
             return 1
+        from . import api
         from .engines import warm_up
+        api.local_only = a.host in api.LOCAL
         if a.open:
             threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
-        threading.Thread(target=warm_up, daemon=True).start()
-        print(f"Open http://{a.host}:{a.port} in your browser. Press Ctrl+C to stop.")
-        uvicorn.run("docintel.api:app", host=a.host, port=a.port, log_level="warning")
+
+        def load() -> None:
+            warm_up()
+            print(f"\nDocIntel is ready: {url}", flush=True)           # again, because loading fills the window with messages
+
+        threading.Thread(target=load, daemon=True).start()
+        print(f"Open {url} in your browser. Press Ctrl+C to stop.", flush=True)
+        uvicorn.run(api.app, host=a.host, port=port, log_level="warning")
         return 0
 
     if not ensure_models():
@@ -89,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
     on = not a.no_clean
     cfg = Settings(language=a.language, fast_layout=a.fast, handwriting=a.handwriting, use_layoutlm=not a.fast,
                    perspective=on, denoise=on, deskew=on, orientation=on)
-    failed = 0
+    failed, taken = 0, set()
     for f in a.files:
         try:
             doc = process_file(f, cfg)
@@ -97,8 +122,12 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{f}: {e}", file=sys.stderr)
             failed += 1
             continue
+        except Exception as e:                      # the other files can still be read
+            print(f"{f}: something went wrong while reading this file ({type(e).__name__}: {e})", file=sys.stderr)
+            failed += 1
+            continue
         restored = restore(doc)
-        paths = save(doc, a.out, ("json", "csv") if a.format == "both" else (a.format,))
+        paths = save(doc, a.out, ("json", "csv") if a.format == "both" else (a.format,), taken)
         langs = ", ".join(sorted({LANGUAGES.get(p.language, p.language) for p in doc.pages}))
         print(f"\n{f.name}: {len(doc.pages)} page(s), {langs}, {doc.seconds['total']:.1f} s")
         if restored:

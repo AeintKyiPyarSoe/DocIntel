@@ -52,9 +52,16 @@ def to_csv_zip(doc: Document) -> bytes:
     return buf.getvalue()
 
 
-def save(doc: Document, folder: Path, formats: tuple[str, ...] = ("json", "csv")) -> list[Path]:
+def save(doc: Document, folder: Path, formats: tuple[str, ...] = ("json", "csv"), taken: set[str] | None = None) -> list[Path]:
+    """`taken` collects the names used so far, so that bill.jpg and bill.pdf read together do not overwrite each other."""
     folder.mkdir(parents=True, exist_ok=True)
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "_", Path(doc.name).stem) or "document"
+    if taken is not None:
+        base, n = stem, 1
+        while stem.lower() in taken:
+            n += 1
+            stem = f"{base}_{n}"
+        taken.add(stem.lower())
     files = {}
     if "json" in formats:
         files[f"{stem}.json"] = to_json(doc)

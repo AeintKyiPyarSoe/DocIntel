@@ -10,7 +10,9 @@ import math
 import re
 import shutil
 import socket
+import struct
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -63,6 +65,22 @@ def parse(raw: str, probs: list[float]) -> list[Block]:
     return out
 
 
+def _end_together(process: subprocess.Popen) -> int | None:
+    """Closing the DocIntel window ends it without warning, which would leave llama-server and its 1 GB behind. Windows
+    stops everything in a job when the last handle to it closes, and that happens however this program ends."""
+    if sys.platform != "win32":
+        return None
+    import ctypes
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = ctypes.c_void_p
+    job = k.CreateJobObjectW(None, None)
+    limits = struct.pack("@qqI4xNNI4xNII", 0, 0, 0x2000, 0, 0, 0, 0, 0, 0) + bytes(6 * 8 + 4 * struct.calcsize("N"))     # KILL_ON_JOB_CLOSE
+    if not (job and k.SetInformationJobObject(ctypes.c_void_p(job), 9, limits, len(limits))
+            and k.AssignProcessToJobObject(ctypes.c_void_p(job), ctypes.c_void_p(int(process._handle)))):
+        log.warning("llama-server may keep running if DocIntel is closed while it reads (error %s)", ctypes.get_last_error())
+    return job
+
+
 class SuryaReader:
     """Holds about 1 GB while it runs, so the pipeline closes it after each document."""
 
@@ -76,6 +94,7 @@ class SuryaReader:
             [str(exe), "-m", str(model), "--mmproj", str(eyes), "--host", "127.0.0.1", "--port", str(port), "-c", "8192", "-np", "1",
              "-ngl", "99", "-t", str(threads), "--no-webui"],
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        self.job = _end_together(self.process)
         try:
             self._wait(150)
         except BaseException:
@@ -99,6 +118,10 @@ class SuryaReader:
         if self.process.poll() is None:
             self.process.kill()
             self.process.wait(10)
+        if self.job:
+            import ctypes
+            ctypes.WinDLL("kernel32").CloseHandle(ctypes.c_void_p(self.job))
+            self.job = None
 
     def read(self, img: np.ndarray, max_tokens: int = 3000) -> tuple[list[Block], bool]:
         """The finished blocks of text, and whether the model reached the end of the image."""

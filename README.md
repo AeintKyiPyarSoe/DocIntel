@@ -1,6 +1,7 @@
 # DocIntel
 
 [![Windows app build](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/windows.yml/badge.svg)](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/windows.yml)
+[![Tests](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/tests.yml/badge.svg)](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/tests.yml)
 [![Latest release](https://img.shields.io/github/v/release/AeintKyiPyarSoe/DocIntel?label=release)](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest)
 [![Licence: MIT](https://img.shields.io/github/license/AeintKyiPyarSoe/DocIntel?label=licence)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/AeintKyiPyarSoe/DocIntel)](https://github.com/AeintKyiPyarSoe/DocIntel/commits/main)
@@ -34,7 +35,8 @@ You need 64-bit Windows 10 (1809 or later) or Windows 11, and about 4 GB of free
 1. Download `DocIntel-…-windows-x64-setup.exe` (about 310 MB) from the [latest release](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest)
    and run it. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
 2. Start **DocIntel** from the Start menu. The first start downloads 2.3 GB of models, so it takes a while. After that it works offline.
-3. DocIntel opens in your browser. Keep its black window open while you use it, and close it to stop.
+3. DocIntel opens in your browser. Keep its black window open while you use it, and close it to stop. If the page does not open, use the address
+   that the window shows.
 
 **Check the download** (optional). This should print the same code as `SHA256SUMS.txt` in the release:
 
@@ -108,6 +110,7 @@ With the Windows app, use the installed program in place of `docintel`:
 ```
 
 You can give several files at once. Without `-o folder`, results go to the output folder [below](#folders).
+Files with the same name, such as `bill.jpg` and `bill.pdf`, are saved as `bill` and `bill_2`.
 
 | Option | What it does |
 |---|---|
@@ -130,8 +133,8 @@ doc.pages[0].tables[0].grid()    # rows of text
 
 ### Files it accepts
 
-PDF, PNG, JPEG, WebP, BMP and TIFF. The limits are 20 pages for a PDF and, in the web app, 25 MB for a file. HEIC photos from an iPhone need to be
-saved as JPEG first.
+PDF, PNG, JPEG, WebP, BMP and TIFF. The limits are 20 pages for a PDF or TIFF, 120 megapixels for a picture and, in the web app, 25 MB for a file.
+HEIC photos from an iPhone need to be saved as JPEG first.
 
 ### Folders
 
@@ -253,8 +256,8 @@ documents before relying on it, and check amounts: a wrong digit can still come 
 - Burmese text must be modern Unicode print. Old Zawgyi-font documents have not been tested.
 - A line that was not found at all cannot be added in the app; only lines with a box can be corrected.
 - Corrections come back only for the same file. A new photo of the same page counts as a new document.
-- Dates such as `03/04/2026` are read as day first.
-- The web app has no login. It listens on this computer only, so do not expose it to a network as it is.
+- Dates such as `03/04/2026` are read as day first. In dates with a short year, 60 to 79 is taken as a Thai year, so `15/3/69` is 2026.
+- The web app has no login. It answers only its own page on this computer, so do not open it to a network with `--host`.
 
 ## Development
 
@@ -262,7 +265,9 @@ documents before relying on it, and check amounts: a wrong digit can still come 
 python -m pytest
 ```
 
-The tests take a few seconds and need no models. After changing how pages are read, also run `scripts/evaluate.py`, which does need them.
+The tests take a few seconds and need no models. GitHub runs them for every push to `main` and every pull request. After changing how pages are read, also run `scripts/evaluate.py`, which does need them.
+
+The version of each model is fixed in `docintel/download.py`. Before changing one, compare the scores with it and without it.
 
 `scripts/make_samples.py` draws the sample documents again. It needs Edge or Chrome, and was written for the fonts that come with Windows.
 

@@ -8,7 +8,8 @@ from docintel.types import Line
     ("15 March 2026", "2026-03-15"), ("Mar 5, 2026", "2026-03-05"), ("15 มีนาคม 2569", "2026-03-15"),
     ("๑๕ มี.ค. ๒๕๖๙", "2026-03-15"), ("2026年3月15日", "2026-03-15"), ("令和8年3月15日", "2026-03-15"),
     ("၁၅-၃-၂၀၂၆", "2026-03-15"), ("03/15/2026", "2026-03-15"), ("2026-13-45", None), ("no date here", None),
-    ("31/02/2026", None),
+    ("31/02/2026", None), ("15/3/69", "2026-03-15"), ("15 มี.ค. 69", "2026-03-15"), ("31/12/26", "2026-12-31"), ("1/5/98", "1998-05-01"),
+    ("1 May 10:30", None),
 ])
 def test_dates(text, want):
     assert parse_date(text) == want
@@ -17,6 +18,7 @@ def test_dates(text, want):
 @pytest.mark.parametrize("text,want", [
     ("USD 198.00", 198.0), ("3,798.50 บาท", 3798.5), ("22,440円", 22440.0), ("၄၉,၀၀၀ ကျပ်", 49000.0),
     ("￥１，２００", 1200.0), ("Tax 10% 18.00", 18.0), ("-5.00", -5.0), ("none", None),
+    ("1.234,50 €", 1234.5), ("12,50", 12.5), ("1,234,567.89", 1234567.89),
 ])
 def test_amounts(text, want):
     assert parse_amount(text) == want
@@ -26,7 +28,7 @@ def test_digits_keep_thai_vowels():
     assert digits("จำนวน ๑๒") == "จำนวน 12"      # sara am must stay one character
 
 
-@pytest.mark.parametrize("t,c", [("3 บาท", "THB"), ("¥500", "JPY"), ("၅၀၀ ကျပ်", "MMK"), ("$5", "USD"), ("5", None)])
+@pytest.mark.parametrize("t,c", [("3 บาท", "THB"), ("¥500", "JPY"), ("၅၀၀ ကျပ်", "MMK"), ("$5", "USD"), ("US$ 5", "USD"), ("S$ 5", "SGD"), ("HK$ 5", None), ("5", None)])
 def test_currency(t, c):
     assert parse_currency(t) == c
 

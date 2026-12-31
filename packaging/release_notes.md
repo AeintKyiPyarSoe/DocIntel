@@ -8,6 +8,15 @@ DocIntel for Windows: reads photos, scans and PDFs in Burmese, Thai, Japanese an
 
 Keep the black DocIntel window open while you use the app, and close it to stop.
 
+**New in 1.0.1**
+
+- Reads every page of a TIFF, and pictures with a see-through background.
+- Understands Thai short years such as `15/3/69`, amounts such as `1.234,50`, and Singapore dollars.
+- Closing the window now stops everything, and a port used by another program is no longer a problem.
+- Other websites cannot send files to DocIntel, and models are downloaded in fixed versions.
+
+The [changelog](https://github.com/AeintKyiPyarSoe/DocIntel/blob/main/CHANGELOG.md) has the full list. To update, run the new installer. Your models, results and corrections stay.
+
 **Good to know**
 
 - Check amounts and handwritten text before relying on them. The [README](https://github.com/AeintKyiPyarSoe/DocIntel#accuracy) has the measured accuracy and the limits.

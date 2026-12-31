@@ -2,6 +2,7 @@
 from __future__ import annotations
 import os
 import sys
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,8 @@ CORRECTIONS = Path(os.environ.get("DOCINTEL_CORRECTIONS", DATA / "corrections"))
 os.environ.setdefault("PADDLE_PDX_CACHE_HOME", str(MODELS / "paddlex"))
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
 os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
+os.environ.setdefault("GLOG_minloglevel", "2")                      # messages for developers of Paddle
+warnings.filterwarnings("ignore", message="No ccache found")
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 LANGUAGES = {"en": "English", "th": "Thai", "ja": "Japanese", "my": "Burmese"}

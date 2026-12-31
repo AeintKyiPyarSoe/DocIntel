@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 
@@ -108,3 +111,14 @@ def test_works_without_the_handwriting_model(monkeypatch):
     ls = [line("မြိန်းသရက်စု", 10)]
     with pipeline._Handwriting() as w:
         assert w.read(PAGE, ls, []) == ls
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="uses a Windows job")
+def test_the_helper_stops_when_docintel_is_killed():
+    code = ("import subprocess, sys, time; from docintel.surya import _end_together;"
+            "p = subprocess.Popen([sys.executable, '-c', 'import time; print(1, flush=True); time.sleep(60)'], stdout=sys.stdout);"
+            "job = _end_together(p); time.sleep(60)")
+    app = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
+    assert app.stdout.readline().strip() == b"1"
+    app.kill()
+    assert app.communicate(timeout=20)[0] == b""        # ends only when the helper, which holds the other end, is gone

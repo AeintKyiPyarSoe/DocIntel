@@ -110,7 +110,7 @@ def test_damaged_file_is_ignored(folder):
 
 def test_api(folder, monkeypatch):
     monkeypatch.setattr(api, "process", lambda data, name, cfg: make(name))
-    c = TestClient(api.app, raise_server_exceptions=False)
+    c = TestClient(api.app, base_url="http://127.0.0.1:8765", raise_server_exceptions=False)
     i = c.post("/api/documents", files={"file": ("a.png", b"x")}).json()["id"]
     url = f"/api/documents/{i}/pages/1/lines/1"
     assert c.get(url + ".png").headers["content-type"] == "image/png"

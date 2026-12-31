@@ -78,7 +78,7 @@ def burmese_handwriting():
     """A new Surya reader, or None if it is not installed. The caller closes it."""
     from .surya import SuryaReader, find_server
     folder, exe = MODELS / "burmese" / "surya", find_server(MODELS)
-    return SuryaReader(exe, folder, THREADS) if exe and len(list(folder.glob("*.gguf"))) >= 2 else None
+    return SuryaReader(exe, folder, THREADS) if exe and all(any(folder.glob(p)) for p in ("*Q8_0.gguf", "*mmproj*.gguf")) else None
 
 
 def engine_name(role: str) -> str:

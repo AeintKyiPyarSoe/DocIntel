@@ -11,7 +11,9 @@ if __name__ == "__main__":
     print("DocIntel is starting. Keep this window open while you use it, and close it to stop.\n")
     try:
         code = main(["serve", "--open"])
-    except Exception:
+    except KeyboardInterrupt:
+        code = 0
+    except BaseException:                    # also SystemExit, which the web server raises when it cannot start
         traceback.print_exc()
         code = 1
     if code:                                 # otherwise the window would close before the message can be read

@@ -1,6 +1,7 @@
 """The whole flow: clean -> regions and tables -> text -> fields."""
 from __future__ import annotations
 import hashlib
+import io
 import logging
 import time
 from dataclasses import dataclass, field
@@ -18,7 +19,7 @@ from .types import Box, Line, Region, Table, inside, inter, rows_of
 
 log = logging.getLogger("docintel")
 HANDWRITTEN = 0.8      # printed Burmese is read with a confidence of 0.95 or more, handwriting with about 0.6
-IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
+MAX_PIXELS = 120_000_000                # a small file can hold a huge picture that would fill the memory
 
 
 class DocumentError(ValueError):
@@ -56,6 +57,38 @@ class Document:
                 "seconds": {k: round(v, 2) for k, v in self.seconds.items()}}
 
 
+def _on_white(img: np.ndarray) -> np.ndarray:
+    """See-through parts of a picture are paper. Without this they turn black and hide black text."""
+    a = img[..., 3:].astype(np.float32) / np.iinfo(img.dtype).max
+    return (img[..., :3].astype(np.float32) * (255 / np.iinfo(img.dtype).max) * a + 255 * (1 - a)).round().astype(np.uint8)
+
+
+def _load_images(data: bytes, cfg: Settings) -> list[np.ndarray]:
+    from PIL import Image, UnidentifiedImageError
+    try:
+        with Image.open(io.BytesIO(data)) as head:              # reads the size only
+            pixels, count = head.width * head.height, getattr(head, "n_frames", 1) if head.format == "TIFF" else 1
+    except Image.DecompressionBombError:
+        pixels, count = MAX_PIXELS + 1, 1
+    except (UnidentifiedImageError, OSError, ValueError, SyntaxError):
+        return []
+    if pixels > MAX_PIXELS:
+        raise DocumentError(f"This picture is too large. The limit is {MAX_PIXELS // 1_000_000} megapixels.")
+    if count > cfg.max_pages:
+        raise DocumentError(f"This file has {count} pages. The limit is {cfg.max_pages}.")
+    buf = np.frombuffer(data, np.uint8)
+    try:
+        if count > 1:
+            return list(cv2.imdecodemulti(buf, cv2.IMREAD_COLOR)[1])
+        raw = cv2.imdecode(buf, cv2.IMREAD_UNCHANGED)
+        if raw is not None and raw.ndim == 3 and raw.shape[2] == 4 and raw.dtype in (np.uint8, np.uint16) and raw[..., 3].min() < np.iinfo(raw.dtype).max:
+            return [_on_white(raw)]
+        img = cv2.imdecode(buf, cv2.IMREAD_COLOR)               # also turns photos the way the camera was held
+    except cv2.error as e:
+        raise DocumentError("This image is damaged and could not be opened.") from e
+    return [] if img is None else [img]
+
+
 def load_pages(data: bytes, name: str, cfg: Settings) -> list[np.ndarray]:
     if data[:5] == b"%PDF-" or name.lower().endswith(".pdf"):
         import pypdfium2 as pdfium
@@ -73,12 +106,12 @@ def load_pages(data: bytes, name: str, cfg: Settings) -> list[np.ndarray]:
             return out
         finally:
             pdf.close()
-    img = cv2.imdecode(np.frombuffer(data, np.uint8), cv2.IMREAD_COLOR) if data else None
-    if img is None:
+    images = _load_images(data, cfg)
+    if not images:
         raise DocumentError("This file is not a readable image or PDF.")
-    if min(img.shape[:2]) < 32:
+    if min(min(i.shape[:2]) for i in images) < 32:
         raise DocumentError("This image is too small to read.")
-    return [img]
+    return images
 
 
 def _split_at_cells(boxes: list[Box], found: list[Table], img: np.ndarray) -> tuple[list[Box], list[Box | None]]:

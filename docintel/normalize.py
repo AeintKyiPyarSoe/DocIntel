@@ -18,7 +18,7 @@ _ERAS = {"令和": 2018, "平成": 1988, "昭和": 1925}
 
 CURRENCIES = [
     ("THB", r"฿|บาท|THB|baht"), ("JPY", r"[¥￥]|円|JPY|yen"), ("MMK", r"ကျပ်|MMK|\bKs\b|kyat"),
-    ("USD", r"US\$|USD|\$"), ("EUR", r"€|EUR"), ("GBP", r"£|GBP"), ("SGD", r"S\$|SGD"),
+    ("SGD", r"(?<![A-Z])S\$|SGD"), ("USD", r"US\$|USD|(?<![A-Z])\$"), ("EUR", r"€|EUR"), ("GBP", r"£|GBP"),
 ]
 
 
@@ -29,8 +29,8 @@ def digits(text: str) -> str:
 
 
 def _iso(y: int, m: int, d: int) -> str | None:
-    if y < 100:
-        y += 2000
+    if y < 100:                      # 69 is the Thai year 2569, 98 is 1998 and 26 is 2026
+        y += 2000 if y < 60 else 2500 if y < 80 else 1900
     if 2400 <= y <= 2700:            # Thai Buddhist year
         y -= 543
     try:
@@ -63,7 +63,7 @@ def parse_date(text: str) -> str | None:
     if m := re.search(r"\b(\d{1,2})\s*[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{4}|\d{2})\b", t):
         d, mo, y = map(int, m.groups())
         return _iso(y, mo, d) or _iso(y, d, mo)
-    if m := re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s*([^\d\s,]+(?:\.[^\d\s,]+)*)\s*,?\s*(?:พ\.?ศ\.?\s*)?(\d{4})", t):
+    if m := re.search(r"(\d{1,2})(?:st|nd|rd|th)?\s*([^\d\s,]+(?:\.[^\d\s,]+)*)\s*,?\s*(?:พ\.?ศ\.?\s*)?(\d{4}|\d{2})(?![\d:])", t):
         if mo := _month(m[2]):
             return _iso(int(m[3]), mo, int(m[1]))
     if m := re.search(r"([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\s*,?\s+(\d{4})", t):
@@ -74,6 +74,8 @@ def parse_date(text: str) -> str | None:
 
 def parse_amount(text: str) -> float | None:
     t = re.sub(r"\d+(?:\.\d+)?\s*%", " ", digits(text))
+    if m := re.search(r"(?<![\d.,])-?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d.,])", t):                  # 1.234,50 as written in much of Europe
+        return float(m[0].replace(".", "").replace(",", "."))
     hits = re.findall(r"-?\d{1,3}(?:[,，]\s?\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?", t)
     return float(re.sub(r"[,，\s]", "", hits[-1])) if hits else None
 
