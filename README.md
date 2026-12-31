@@ -1,5 +1,16 @@
 # DocIntel
 
+[![Windows app build](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/windows.yml/badge.svg)](https://github.com/AeintKyiPyarSoe/DocIntel/actions/workflows/windows.yml)
+[![Latest release](https://img.shields.io/github/v/release/AeintKyiPyarSoe/DocIntel?label=release)](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest)
+[![Licence: MIT](https://img.shields.io/github/license/AeintKyiPyarSoe/DocIntel?label=licence)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/AeintKyiPyarSoe/DocIntel)](https://github.com/AeintKyiPyarSoe/DocIntel/commits/main)
+[![Open issues](https://img.shields.io/github/issues/AeintKyiPyarSoe/DocIntel)](https://github.com/AeintKyiPyarSoe/DocIntel/issues)
+
+[![Python 3.11, 3.12 or 3.13](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)](#from-source)
+[![Windows 10 or 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#windows-app)
+[![Languages: Burmese, Thai, Japanese and English](docs/badges/languages.svg)](#accuracy)
+[![Documents stay on your computer](docs/badges/privacy.svg)](#how-it-works)
+
 Reads photos, scans and PDFs in **Burmese, Thai, Japanese and English**, also mixed on one page, and saves the text, tables and
 key fields as JSON or CSV. Everything runs on your own computer, without a graphics card. No document leaves it.
 
