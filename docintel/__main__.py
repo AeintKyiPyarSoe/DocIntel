@@ -1,10 +1,43 @@
-"""Command line: python -m docintel read FILE... | serve"""
+"""Command line: python -m docintel read FILE... | serve | download"""
 from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
 
-from .config import LANGUAGES, OUTPUT, Settings
+from .config import FROZEN, LANGUAGES, OUTPUT, Settings
+
+
+def ensure_models() -> bool:
+    """The Windows app fetches the models the first time it starts. From source, scripts/download_models.py does it."""
+    from . import download
+    if not FROZEN or download.DONE.exists():
+        return True
+    print(f"The models are missing. Downloading them (about 2.3 GB, only this once) to {download.MODELS}")
+    if download.main() == 0:
+        return True
+    print("\nSome models could not be downloaded. Check your internet connection and free disk space, then start DocIntel again. "
+          "It continues where it stopped.", file=sys.stderr)
+    return False
+
+
+def _is_docintel(url: str) -> bool:
+    import http.client
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=2) as r:
+            return b"<title>Document reader</title>" in r.read(2000)
+    except (OSError, http.client.HTTPException):          # nothing there, or another program
+        return False
+
+
+def open_when_ready(url: str) -> None:
+    import time
+    import webbrowser
+    for _ in range(120):
+        if _is_docintel(url):
+            webbrowser.open(url)
+            return
+        time.sleep(0.5)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,17 +57,32 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("serve", help="open the web app")
     s.add_argument("--host", default="127.0.0.1")
     s.add_argument("--port", type=int, default=8765)
+    s.add_argument("--open", action="store_true", help="also open it in the browser")
+    sub.add_parser("download", help="download the models (about 2.3 GB)")
     a = ap.parse_args(argv)
 
+    if a.cmd == "download":
+        from .download import main as download
+        return download()
     if a.cmd == "serve":
         import threading
         import uvicorn
+        url = f"http://{a.host}:{a.port}"
+        if a.open and _is_docintel(url):            # started twice: show the one that is already running
+            open_when_ready(url)
+            return 0
+        if not ensure_models():
+            return 1
         from .engines import warm_up
+        if a.open:
+            threading.Thread(target=open_when_ready, args=(url,), daemon=True).start()
         threading.Thread(target=warm_up, daemon=True).start()
         print(f"Open http://{a.host}:{a.port} in your browser. Press Ctrl+C to stop.")
         uvicorn.run("docintel.api:app", host=a.host, port=a.port, log_level="warning")
         return 0
 
+    if not ensure_models():
+        return 1
     from .corrections import restore
     from .export import save
     from .pipeline import DocumentError, process_file

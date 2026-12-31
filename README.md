@@ -16,6 +16,17 @@ key fields as JSON or CSV. Everything runs on your own computer, without a graph
 
 ## Set up
 
+### Windows app
+
+Download the installer from [Releases](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest) and run it. You do not need Python or administrator
+rights. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**. The first start downloads 2.3 GB of models; after
+that DocIntel works offline and opens in your browser. Keep its window open while you use it, and close it to stop.
+
+Models, results and corrections are kept in `%LOCALAPPDATA%\DocIntel`. Uninstalling leaves that folder, so delete it yourself if you no longer
+need them. The command line below works too, with `"%LOCALAPPDATA%\Programs\DocIntel\DocIntel.exe"` in place of `docintel`.
+
+### From source
+
 You need Python 3.11, 3.12 or 3.13, about 3 GB for packages and 2.3 GB for models. The internet is only needed for this step.
 
 DocIntel was built and tested with Python 3.12 on Windows. The packages also exist for Linux and for Macs with Apple silicon
@@ -225,6 +236,11 @@ The tests take a few seconds and need no models. After changing how pages are re
 
 Bug reports and pull requests are welcome. Useful places to start are new field labels, and results on real documents.
 **Please do not attach private documents to an issue.** Use a sample or an invented page that shows the same problem.
+
+### Windows installer
+
+`.github/workflows/windows.yml` builds it with PyInstaller and Inno Setup, installs it and reads sample documents with it. To publish a release,
+change the version in `pyproject.toml`, then push a tag with the same number, such as `v1.0.1`.
 
 ## Licence
 

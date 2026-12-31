@@ -1,13 +1,23 @@
 """Paths and tunable settings. Import this before paddle so model files stay inside the project."""
 from __future__ import annotations
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+FROZEN = getattr(sys, "frozen", False)      # running as the installed Windows app
 ROOT = Path(__file__).resolve().parents[1]
-MODELS = Path(os.environ.get("DOCINTEL_MODELS", ROOT / "models"))
-OUTPUT = Path(os.environ.get("DOCINTEL_OUTPUT", ROOT / "output"))
-CORRECTIONS = Path(os.environ.get("DOCINTEL_CORRECTIONS", ROOT / "corrections"))
+
+
+def _data() -> Path:
+    """Where models, results and corrections go. An update replaces the program folder, so the Windows app keeps them outside it."""
+    return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "DocIntel" if FROZEN else ROOT
+
+
+DATA = _data()
+MODELS = Path(os.environ.get("DOCINTEL_MODELS", DATA / "models"))
+OUTPUT = Path(os.environ.get("DOCINTEL_OUTPUT", DATA / "output"))
+CORRECTIONS = Path(os.environ.get("DOCINTEL_CORRECTIONS", DATA / "corrections"))
 
 os.environ.setdefault("PADDLE_PDX_CACHE_HOME", str(MODELS / "paddlex"))
 os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
