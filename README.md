@@ -29,12 +29,23 @@ key fields as JSON or CSV. Everything runs on your own computer, without a graph
 
 ### Windows app
 
-Download the installer from [Releases](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest) and run it. You do not need Python or administrator
-rights. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**. The first start downloads 2.3 GB of models; after
-that DocIntel works offline and opens in your browser. Keep its window open while you use it, and close it to stop.
+You need 64-bit Windows 10 (1809 or later) or Windows 11, and about 4 GB of free disk space. You do not need Python or administrator rights.
 
-Models, results and corrections are kept in `%LOCALAPPDATA%\DocIntel`. Uninstalling leaves that folder, so delete it yourself if you no longer
-need them. The command line below works too, with `"%LOCALAPPDATA%\Programs\DocIntel\DocIntel.exe"` in place of `docintel`.
+1. Download `DocIntel-…-windows-x64-setup.exe` (about 310 MB) from the [latest release](https://github.com/AeintKyiPyarSoe/DocIntel/releases/latest)
+   and run it. It is not signed, so Windows may warn about it: choose **More info**, then **Run anyway**.
+2. Start **DocIntel** from the Start menu. The first start downloads 2.3 GB of models, so it takes a while. After that it works offline.
+3. DocIntel opens in your browser. Keep its black window open while you use it, and close it to stop.
+
+**Check the download** (optional). This should print the same code as `SHA256SUMS.txt` in the release:
+
+```powershell
+(Get-FileHash .\DocIntel-*-setup.exe).Hash.ToLower()
+```
+
+**Update** by running the installer of a newer release. Your models, results and corrections stay, because they are kept apart from the program in
+`%LOCALAPPDATA%\DocIntel`. Uninstalling leaves that folder too, so delete it yourself if you no longer need them.
+
+What changed in each version is in the [changelog](CHANGELOG.md).
 
 ### From source
 
@@ -74,9 +85,9 @@ Keep the `-e` in the install command: the models, samples and results live in th
 
 ## Use
 
-Activate the environment first, as above.
-
 ### Web app
+
+The Windows app opens it for you. From source, activate the environment as above and start it with:
 
 ```
 docintel serve
@@ -90,7 +101,13 @@ Then open http://127.0.0.1:8765. Drop in a file, paste a picture or try one of t
 docintel read samples/my_invoice_photo.jpg
 ```
 
-You can give several files at once. Results go to `output/` unless you add `-o folder`.
+With the Windows app, use the installed program in place of `docintel`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\DocIntel\DocIntel.exe" read photo.jpg -o results
+```
+
+You can give several files at once. Without `-o folder`, results go to the output folder [below](#folders).
 
 | Option | What it does |
 |---|---|
@@ -101,6 +118,8 @@ You can give several files at once. Results go to `output/` unless you add `-o f
 | `--no-clean` | Skip the image corrections |
 
 ### Python
+
+This needs the installation from source.
 
 ```python
 from docintel.pipeline import process_file
@@ -118,9 +137,11 @@ saved as JPEG first.
 
 Set these environment variables to keep files somewhere else:
 
-- `DOCINTEL_MODELS`: the models, by default `models/`
-- `DOCINTEL_OUTPUT`: results from the command line, by default `output/`
-- `DOCINTEL_CORRECTIONS`: your corrections, by default `corrections/`
+| Variable | What it holds | From source | Windows app |
+|---|---|---|---|
+| `DOCINTEL_MODELS` | The models | `models/` | `%LOCALAPPDATA%\DocIntel\models` |
+| `DOCINTEL_OUTPUT` | Results from the command line | `output/` | `%LOCALAPPDATA%\DocIntel\output` |
+| `DOCINTEL_CORRECTIONS` | Your corrections | `corrections/` | `%LOCALAPPDATA%\DocIntel\corrections` |
 
 ## Output
 
@@ -149,7 +170,7 @@ In the web app, click a line on the picture or in the Text tab, or choose **Corr
 box. Enter saves and opens the next line, Escape cancels. Saving without a change marks the line as checked. **Remove line** is for marks that
 are not text. The fields, tables, JSON and CSV all use the corrected text, and the exports also keep what the reader first saw.
 
-Each correction is saved in `corrections/` as a picture of the line and a small JSON file. Nothing is sent anywhere. Reading the same file again,
+Each correction is saved in the [corrections folder](#folders) as a picture of the line and a small JSON file. Nothing is sent anywhere. Reading the same file again,
 in the app or on the command line, puts the corrections back. They are also examples a reader could later be trained on; that is not built yet.
 The folder holds parts of your documents, so treat it as private. Delete it to forget every correction.
 
@@ -250,14 +271,18 @@ Bug reports and pull requests are welcome. Useful places to start are new field 
 
 ### Windows installer
 
-`.github/workflows/windows.yml` builds it with PyInstaller and Inno Setup, installs it and reads sample documents with it. To publish a release,
-change the version in `pyproject.toml`, then push a tag with the same number, such as `v1.0.1`.
+`.github/workflows/windows.yml` builds it with PyInstaller and Inno Setup, installs it and reads sample documents with it. This takes about 20 minutes.
+
+To publish a release:
+
+1. Change the version in `pyproject.toml`, and describe the changes in `CHANGELOG.md` and `packaging/release_notes.md`.
+2. Push a tag with the same number, such as `v1.0.1`. The release appears only if the installed app reads the samples correctly.
 
 ## Licence
 
 The code and the sample documents are under the [MIT licence](LICENSE). The sample documents, with their names and numbers, are invented.
 
-The models are not part of this repository. `scripts/download_models.py` fetches them from their authors, and each keeps its own licence:
+The models are not part of this repository or the installer. They are downloaded from their authors, and each keeps its own licence:
 
 | Model | Used for | Licence |
 |---|---|---|
@@ -270,4 +295,4 @@ The models are not part of this repository. `scripts/download_models.py` fetches
 | [Surya Burmese](https://huggingface.co/pndaza/surya-ocr-burmese-8bit-GGUF) | Handwritten Burmese | Modified OpenRAIL-M, **limits commercial use** |
 
 **Before commercial use**, read the last two. The Surya weights are free for research, personal use and small startups only; wider commercial use
-needs a licence from Datalab. To leave them out, delete `models/burmese/surya` and `models/trocr-en`. DocIntel then reads with the other models.
+needs a licence from Datalab. To leave them out, delete `burmese/surya` and `trocr-en` in the [models folder](#folders). DocIntel then reads with the other models.
